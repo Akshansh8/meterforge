@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: meterforge
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/meterforge}
+    username: ${DB_USERNAME:meterforge}
+    password: ${DB_PASSWORD:meterforge}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: ${PORT:8080}

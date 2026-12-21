@@ -1,0 +1,27 @@
+# Decisions
+
+One entry per design choice: what was chosen, what was rejected, why.
+
+## 001: Spring Boot 4.2 on Java 21 (2026-12-21)
+
+- **Chosen:** Spring Boot 4.2.1, Java 21, Maven (with wrapper).
+- **Rejected:** Spring Boot 3.x, which the original plan locked in.
+- **Why:** chosen by the owner; Boot 4 is the current line (Spring Framework 7, Hibernate 7, Jackson 3). Newer starters are modular (`spring-boot-starter-webmvc`, per-starter `-test` modules), and Testcontainers is on 2.x.
+- **Trade-off:** fewer tutorials and Stack Overflow answers than Boot 3. Check the Boot 4 docs first when something looks different.
+
+## 002: Postgres on host port 5433 (2026-12-21)
+
+- **Chosen:** map the container to 5433 on the host.
+- **Rejected:** the default 5432.
+- **Why:** another Postgres already runs on this machine on 5432. Inside Compose it is still 5432.
+
+## 003: Plain JDK HttpClient in the first integration tests (2026-12-21)
+
+- **Chosen:** JDK `HttpClient` against the real app and a Testcontainers Postgres.
+- **Rejected:** REST Assured for now.
+- **Why:** REST Assured is a planned deliverable for weeks 6-7; the first tests only needed a few calls and no extra dependencies. Swap it in then.
+
+## 004: Meter code and unit are immutable (2026-12-21)
+
+- **Chosen:** a meter's `code` and `unit` cannot change after creation.
+- **Why:** changing them would silently reinterpret usage already ingested against that meter.
