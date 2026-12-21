@@ -207,6 +207,44 @@ class InvoicesIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void lateUsageIsAdjustedOnceEvenWhenTwoLaterMonthsAreInvoicedConcurrently() throws Exception {
+        int customers = 10;
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < customers; i++) {
+            String customer = createCustomer();
+            String calls = createMeter();
+            subscribe(customer, createPlan("INR", tier(calls, 0, null, 1)), "2025-01-01", null);
+            sendEvent(customer, calls, 10, "2025-01-10T00:00:00Z");
+            generate(customer, "2025-01");
+            sendEvent(customer, calls, 5, "2025-01-20T00:00:00Z"); // late January usage
+            ids.add(customer);
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(2 * customers);
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<HttpResponse<String>>> futures = new ArrayList<>();
+        for (String customer : ids) {
+            for (String period : List.of("2025-02", "2025-03")) {
+                futures.add(pool.submit(() -> {
+                    go.await();
+                    return generate(customer, period);
+                }));
+            }
+        }
+        go.countDown();
+        for (var f : futures) {
+            assertThat(f.get().statusCode()).isEqualTo(201);
+        }
+        pool.shutdown();
+
+        for (String customer : ids) {
+            assertThat(count("select count(*) from invoice_lines l join invoices i on i.id = l.invoice_id "
+                    + "where i.customer_id = ?::uuid and l.kind = 'ADJUSTMENT'", customer))
+                    .as("the late January units are billed on exactly one of February and March").isEqualTo(1);
+        }
+    }
+
+    @Test
     void anInvoiceForALaterMonthCanBeGeneratedFirst() {
         String customer = createCustomer();
         String calls = createMeter();

@@ -11,11 +11,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface UsageEventRepository extends JpaRepository<UsageEvent, UUID> {
 
-    /**
-     * Inserts the event unless one with the same event_id exists, in one atomic statement.
-     * Returns the number of rows inserted: 1 if stored, 0 if the event_id was already present.
-     * Concurrent callers with the same event_id are serialised by the unique index: exactly one inserts.
-     */
     /** Total usage of one customer per meter for the half-open event-time range [from, to). */
     @Query(nativeQuery = true, value = """
             select e.meter_id as meterId, m.code as meterCode, m.unit as unit,
@@ -45,6 +40,11 @@ public interface UsageEventRepository extends JpaRepository<UsageEvent, UUID> {
         long getEventCount();
     }
 
+    /**
+     * Inserts the event unless one with the same event_id exists, in one atomic statement.
+     * Returns the number of rows inserted: 1 if stored, 0 if the event_id was already present.
+     * Concurrent callers with the same event_id are serialised by the unique index: exactly one inserts.
+     */
     @Modifying
     @Query(nativeQuery = true, value = """
             insert into usage_events (id, event_id, customer_id, meter_id, quantity, occurred_at, received_at)
