@@ -42,3 +42,11 @@ One entry per design choice: what was chosen, what was rejected, why.
 
 - **Chosen:** a unique constraint on `plans.name`; subscriptions use `LocalDate` for `start_date` and optional `end_date` (end must not be before start).
 - **Why:** unique names keep lookups unambiguous in a single-operator V1. Time zones and the exact definition of a billing period are decided with the invoice job, not at subscription creation.
+
+## 008: Branch-per-change workflow (2026-12-22)
+
+- **Chosen:** every change goes on a short-lived branch and reaches `main` through a pull request. Branch names are `feature/`, `fix/`, `refactor/`, `docs/` or `chore/` followed by a short topic. Commit messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`).
+- **Rejected:** committing straight to `main`.
+- **Why:** each PR is one reviewable unit, `main` stays green (`./mvnw verify` passes), and the history reads as a changelog. One block of work is at least one commit, as the plan requires.
+- **Merging:** the owner merges. Squash-and-merge keeps one commit per PR on `main`.
+

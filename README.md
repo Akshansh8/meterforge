@@ -77,6 +77,20 @@ DECISIONS.md                    design decisions and trade-offs
 IDEAS.md                        parked ideas, out of current scope
 ```
 
+## Workflow
+
+Work happens on short-lived branches and reaches `main` through pull requests.
+
+```bash
+git checkout main && git pull
+git checkout -b feature/<short-topic>   # feature/, fix/, refactor/, docs/ or chore/
+# ... commit using Conventional Commits: feat:, fix:, refactor:, docs:, chore:, test:
+./mvnw verify                           # must pass before opening a PR
+git push -u origin feature/<short-topic>
+```
+
+Open a pull request into `main`, merge it, then delete the branch.
+
 ## Design decisions
 
 See [DECISIONS.md](DECISIONS.md). Five key decisions (idempotency, money in minor units, late-event rule, safe invoice re-runs, UTC billing periods) will be written up here when V1 is complete.
