@@ -96,3 +96,11 @@ One entry per design choice: what was chosen, what was rejected, why.
 - **Known limits:** a month whose plan is in a different currency than the invoice being generated is skipped for adjustment, as is a month that no longer has a subscription. A late event for a month that was never invoiced needs no adjustment, since generating that month's invoice includes it.
 - **The job** (`POST /invoice-runs`) invoices every customer with a subscription in the month, each in its own transaction. A failing customer is reported as `FAILED` and does not stop or roll back the others. Running it again returns `EXISTING` for finished ones and retries the failed ones.
 
+## 014: REST Assured API suite and CI (2026-12-22)
+
+- **Chosen:** REST Assured 7.0.1 (with the Groovy `json-path-gpath` module, which it needs for path assertions; both verified to work on Spring Boot 4) for a black-box API suite in `src/test/java/dev/meterforge/api`: resource shapes, one parameterised test over 25 failure cases checking the `{"error": ...}` shape and status, and an end-to-end billing story (duplicates, time zones, tiers, late event, re-runnable job). Bodies are plain JSON strings, so the suite does not import the application's classes.
+- **Kept:** the existing JDK-`HttpClient` integration tests (decision 003). They go deeper (concurrency, row counts in the database) and still pass; rewriting them would add risk for no new coverage. New tests use REST Assured.
+- **CI:** GitHub Actions runs `./mvnw verify` on every push to `main` and every pull request, on JDK 21, using the runner's Docker for Testcontainers; test reports are uploaded when a run fails.
+- **Found by writing the suite:** there was no `GET /meters/{id}` (customers and plans had one); added.
+- **Dropped:** the plan's learning-only "Python and FastAPI basics" item (not needed for V1 or V2; the V3 eval harness can pick Python up when it is needed). Kubernetes basics stay as a learning item.
+
