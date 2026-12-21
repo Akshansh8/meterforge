@@ -4,7 +4,7 @@
 
 **Source of truth:** `MeterForge Plan.md` (the original, Dec 2026 – Dec 2027). This file changes **only the calendar**. Every feature, test, deliverable and "done when" item from the original is kept. Tech stack, core domain, data model, V1 API and the six hard problems are exactly as in the original.
 
-**Status:** Weeks 1 and 2 done (Dec 21-22): Spring Boot 4.2.1, Java 21, `/health`, Compose Postgres, Flyway V1-V2, customers, meters, plans with tiers and subscriptions, 19 passing integration tests. Weeks 3 and 4 merged. Week 5 done on `feature/week5-pricing-and-invoices` (pricing engine, invoices, re-runnable invoice job, late-usage adjustments; 55 passing tests); awaiting merge. Next: weeks 6-7, invoice API polish, REST Assured suite, GitHub Actions CI.
+**Status:** Weeks 1 and 2 done (Dec 21-22): Spring Boot 4.2.1, Java 21, `/health`, Compose Postgres, Flyway V1-V2, customers, meters, plans with tiers and subscriptions, 19 passing integration tests. Weeks 3 and 4 merged. Week 5 merged. Weeks 6-7 work (REST Assured API suite, GitHub Actions CI; FastAPI dropped) done on `feature/week6-api-tests-and-ci`, 95 passing tests; awaiting merge. Open: the `fix/invoice-adjustment-race` PR. Next: week 8, Dockerfile, full compose, seed script, README polish, demo video.
 
 ---
 
@@ -65,7 +65,7 @@ V1 API: `POST /customers`, `GET /customers/{id}`, `POST /meters`, `GET /meters`,
 | 3 | Jan 4–10 | `POST /events` with unique `event_id`; duplicates return 200 with no double count. `POST /events/batch` (up to N events). Tests for duplicates, including a concurrent-duplicate race test. |
 | 4 | Jan 11–17 | Usage aggregation query (SUM per customer, meter and period). Indexes and `EXPLAIN`. `GET /customers/{id}/usage`. Written rules for late events and UTC billing periods. |
 | 5 | Jan 18–24 | Pricing engine as plain Java (no Spring) with unit tests at every boundary. Invoice generation job; `UNIQUE(customer_id, period_start)` makes re-runs safe. |
-| 6–7 | Jan 25 – Feb 7 (trip, lighter) | REST Assured API test suite. Testcontainers integration tests. GitHub Actions: build and test on every push. Learning-only side items: Python and FastAPI basics, Kubernetes basics (read, run locally with kind or minikube). |
+| 6–7 | Jan 25 – Feb 7 (trip, lighter) | REST Assured API test suite. Testcontainers integration tests. GitHub Actions: build and test on every push. Learning-only side item: Kubernetes basics (read, run locally with kind or minikube). |
 | 8 | Feb 8–14 | Dockerfile for the app; full docker-compose (app + db). Seed data script. README with architecture diagram, how to run and 5 design decisions with trade-offs. 3-minute demo video. Pin the repo on GitHub. |
 
 **V1 done when** (original, unchanged):
@@ -161,7 +161,7 @@ If behind, slip these dates in the same order. Do not drop a feature, and never 
 
 | Software | Why |
 |---|---|
-| Python 3.11+ | FastAPI basics, eval harness |
+| Python 3.11+ | Eval harness (V3) |
 | AWS account + AWS CLI v2 | Deployment (set a billing alarm before anything else) |
 | Terraform (or AWS CDK, which needs Node.js LTS) | Infrastructure as code |
 | k6 | Load testing |
