@@ -104,3 +104,11 @@ One entry per design choice: what was chosen, what was rejected, why.
 - **Found by writing the suite:** there was no `GET /meters/{id}` (customers and plans had one); added.
 - **Dropped:** the plan's learning-only "Python and FastAPI basics" item (not needed for V1 or V2; the V3 eval harness can pick Python up when it is needed). Kubernetes basics stay as a learning item.
 
+## 015: Docker packaging and seed data (2026-12-22)
+
+- **Image:** two-stage Dockerfile. A JDK 21 stage builds the jar (dependencies cached in their own layer); a JRE 21 Alpine stage runs it as a non-root user with `-XX:MaxRAMPercentage=75` so the heap follows the container's memory limit. Tests are not run in the image build; CI and `./mvnw verify` do that.
+- **Compose:** `docker compose up -d --build` starts PostgreSQL and the app; the app waits for a healthy database and has its own health check on `/health`. Host port is `APP_PORT` (default 8080) because 8080 is often taken.
+- **Seed:** a POSIX shell script that uses only the public API, run as a Compose service under the `seed` profile (`docker compose --profile seed run --rm seed`) so it needs nothing installed beyond Docker, on any OS. It is idempotent (exits if its meter exists) and builds a story: two finished months, an invoice, late usage plus a duplicate resend, then the next invoice with its adjustment. Verified against the running stack: Acme's invoices come to 2,500 and 11,600 paise as the README says.
+- **Rejected:** a SQL seed (bypasses validation and would not show the API working), a Java seeder inside the app (ships demo code in production), and a bash script run from the host (fails on Windows PowerShell).
+- **Not done:** the 3-minute demo video is a manual deliverable; the README table and the seed output are the script for it.
+
