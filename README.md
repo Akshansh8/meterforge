@@ -4,7 +4,7 @@ A usage-metering and billing backend. Companies send usage events (API calls, GB
 
 Money has to be correct, so the project is built around the hard problems of billing systems: duplicate events, money precision, late events, tiered pricing, re-runnable invoice jobs and time zones.
 
-> **Status:** V1 (core billing engine), Week 3 of 8. Customers, meters, plans with tiers and subscriptions work; idempotent usage-event ingestion works; aggregation, pricing and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
+> **Status:** V1 (core billing engine), Week 4 of 8. Customers, meters, plans with tiers and subscriptions work; idempotent usage-event ingestion and per-meter usage aggregation work; pricing and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
 
 ## Architecture
 
@@ -57,6 +57,7 @@ Run the tests (Docker must be running; Testcontainers starts its own Postgres):
 | `POST /subscriptions` | Put a customer on a plan (`customerId`, `planId`, `startDate`, optional `endDate`) |
 | `POST /events` | Record one usage event (`eventId`, `customerId`, `meterId`, `quantity`, `occurredAt`). 201 when stored, 200 when `eventId` was already seen |
 | `POST /events/batch` | Up to 100 events; 200 with a per-event `ACCEPTED`/`DUPLICATE` result, in input order. One invalid event rejects the whole batch |
+| `GET /customers/{id}/usage?from=&to=` | Total quantity and event count per meter for the half-open UTC range `[from, to)`; both are ISO-8601 instants. Counted by event time, so late events land in the period they belong to |
 
 Errors are JSON: `{"error": "..."}` with 400 for invalid input or a reference to something that does not exist, 404 for an unknown id in the URL and 409 for duplicates.
 

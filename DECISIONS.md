@@ -61,3 +61,18 @@ One entry per design choice: what was chosen, what was rejected, why.
 - **HTTP:** `201` when stored, `200` for a duplicate (as the plan specifies); batches always return `200` with a per-event status.
 - **Known gap, first write wins:** if the same `eventId` is sent again with a different payload (say a different quantity), it is reported as a duplicate and the stored values are kept. That is the right behaviour for a retry, but it would hide a client that reuses ids by mistake. Detecting a payload mismatch is parked in `IDEAS.md`.
 
+## 010: Time, billing periods and late events (2026-12-22)
+
+- **Event time decides the period.** Usage belongs to the period containing `occurredAt` (when it happened), not `receivedAt` (when we heard about it). Both are stored.
+- **All times are UTC instants.** The API takes ISO-8601 timestamps; an offset such as `+05:30` is converted to UTC. A billing period is a calendar month in UTC.
+- **Periods are half-open: `[from, to)`.** An event exactly at `from` is included, exactly at `to` is excluded, so adjacent periods never overlap or leave a gap and an event is in exactly one period.
+- **Ingestion never rejects an event for being late.** Rejecting would silently lose billable usage. (Future-dated events are also accepted for now.)
+- **Usage queries always aggregate by event time**, so a late event is counted in the period it belongs to. For example an event dated 30 November that arrives on 22 December appears in November's usage.
+- **Invoices will be immutable snapshots (week 5).** An event that arrives after its period's invoice was generated does not rewrite that invoice; the invoice job will carry it forward as a separate late-usage adjustment on the next invoice. This rule is decided here and implemented with the invoice job.
+- **Rejected:** attributing usage by `receivedAt` (simple, but the same activity lands in different months depending on network delays) and per-customer time zones (deferred; the plan says store UTC and define the period per customer later).
+
+## 011: Aggregation index (2026-12-22)
+
+- **Chosen:** `(customer_id, meter_id, occurred_at) INCLUDE (quantity)` (migration V4).
+- **Why:** measured on 1M rows, the usage query dropped from a median of 58.7 ms (parallel sequential scan) to 1.1 ms (index-only scan). Details and trade-offs in `docs/performance/usage-aggregation.md`.
+
