@@ -4,7 +4,7 @@ A usage-metering and billing backend. Companies send usage events (API calls, GB
 
 Money has to be correct, so the project is built around the hard problems of billing systems: duplicate events, money precision, late events, tiered pricing, re-runnable invoice jobs and time zones.
 
-> **Status:** V1 (core billing engine), Week 3 of 8. Customers, meters, plans with tiers and subscriptions work; usage-event ingestion is being built; aggregation, pricing and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
+> **Status:** V1 (core billing engine), Week 3 of 8. Customers, meters, plans with tiers and subscriptions work; idempotent usage-event ingestion works; aggregation, pricing and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
 
 ## Architecture
 

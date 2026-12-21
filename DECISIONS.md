@@ -50,3 +50,14 @@ One entry per design choice: what was chosen, what was rejected, why.
 - **Why:** each PR is one reviewable unit, `main` stays green (`./mvnw verify` passes), and the history reads as a changelog. One block of work is at least one commit, as the plan requires.
 - **Merging:** the owner merges. Squash-and-merge keeps one commit per PR on `main`.
 
+## 009: Idempotent ingestion with INSERT ... ON CONFLICT DO NOTHING (2026-12-22)
+
+- **Chosen:** `UsageEventWriter` stores an event with one statement, `INSERT ... ON CONFLICT (event_id) DO NOTHING`, and treats "0 rows inserted" as a duplicate. The guarantee is the `UNIQUE(event_id)` index.
+- **Rejected:**
+  - *Check, then insert* (`existsByEventId` then `save`): two concurrent requests can both see "absent" and both insert, so usage is double-counted. At best one fails with a constraint error; at worst the check was the only guard.
+  - *Insert and catch the unique-violation exception:* works, but in Postgres a failed statement aborts the surrounding transaction, so a duplicate inside a batch would poison the events after it unless every event gets its own `REQUIRES_NEW` transaction.
+- **Why:** the existence check and the insert are one atomic step decided by the database, so it stays correct under concurrency (tested with 50 simultaneous identical requests) and a duplicate is a normal return value, not an error.
+- **Atomicity:** one event is the unit. A batch is not all-or-nothing, but every event is idempotent, so a client that gets a failure can safely resend the whole batch; stored events come back as `DUPLICATE`. Validation and reference checks run for the whole batch first, so a malformed batch stores nothing.
+- **HTTP:** `201` when stored, `200` for a duplicate (as the plan specifies); batches always return `200` with a per-event status.
+- **Known gap, first write wins:** if the same `eventId` is sent again with a different payload (say a different quantity), it is reported as a duplicate and the stored values are kept. That is the right behaviour for a retry, but it would hide a client that reuses ids by mistake. Detecting a payload mismatch is parked in `IDEAS.md`.
+

@@ -1,28 +1,25 @@
 package dev.meterforge.event;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * THE IDEMPOTENCY CORE. Written by the project owner (plan, week 3; rule 1).
+ * The idempotency core: stores a usage event exactly once, however often or concurrently it arrives.
  *
- * <p>Contract for {@link #insertIfAbsent}: persist the event so that, however many times and however
- * concurrently the same {@code eventId} arrives, exactly one row exists afterwards.
- * Return {@code true} if this call stored the event, {@code false} if an event with that eventId
- * already existed. It must never throw because of a duplicate, and it must stay correct when many
- * requests carry the same eventId at the same moment.
+ * <p>The guarantee comes from the database's UNIQUE(event_id) index, not from application code.
+ * A "check whether it exists, then insert" sequence is wrong because two requests can both see
+ * "absent" and both insert. Here the existence check and the insert are one statement
+ * ({@code INSERT ... ON CONFLICT (event_id) DO NOTHING}); Postgres serialises concurrent attempts on
+ * the same key, so exactly one inserts and the rest affect zero rows.
  *
- * <p>Things to decide and write down in DECISIONS.md (these are the interview talking points):
- * <ul>
- *   <li>How the database's UNIQUE(event_id) constraint is used, and why that beats "check if it exists first".</li>
- *   <li>What happens to the surrounding transaction when a duplicate is hit. In Postgres a failed
- *       statement aborts the whole transaction, which matters for batches.</li>
- *   <li>Whether one event or one whole batch is the unit of atomicity. This class is a separate bean
- *       so transaction annotations on its methods take effect.</li>
- *   <li>Same eventId arriving with a different payload (quantity, customer, time): is it a duplicate,
- *       or a conflict worth reporting? The tests currently do not cover this.</li>
- * </ul>
+ * <p>A duplicate is an ordinary outcome, not an error: it returns {@code false} and nothing is thrown.
+ * That matters because in Postgres a failed statement aborts the surrounding transaction; using
+ * ON CONFLICT means a duplicate inside a batch cannot poison the events after it.
  *
- * <p>The behaviour is specified by EventsIT; its duplicate and concurrency tests fail until this works.
+ * <p>The unit of atomicity is a single event: each call is its own transaction. A batch is therefore
+ * not all-or-nothing, but retrying a whole batch is always safe because already-stored events come back
+ * as duplicates. First write wins: a repeat of an eventId with a different payload is reported as a
+ * duplicate and the stored values are kept (see DECISIONS.md 009).
  */
 @Component
 public class UsageEventWriter {
@@ -33,7 +30,11 @@ public class UsageEventWriter {
         this.repository = repository;
     }
 
+    /** @return true if this call stored the event, false if an event with that eventId already existed */
+    @Transactional
     public boolean insertIfAbsent(UsageEvent event) {
-        throw new UnsupportedOperationException("TODO (owner): idempotent insert, see class documentation");
+        int inserted = repository.insertIfAbsent(event.getId(), event.getEventId(), event.getCustomerId(),
+                event.getMeterId(), event.getQuantity(), event.getOccurredAt(), event.getReceivedAt());
+        return inserted == 1;
     }
 }
