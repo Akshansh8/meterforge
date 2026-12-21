@@ -76,3 +76,22 @@ One entry per design choice: what was chosen, what was rejected, why.
 - **Chosen:** `(customer_id, meter_id, occurred_at) INCLUDE (quantity)` (migration V4).
 - **Why:** measured on 1M rows, the usage query dropped from a median of 58.7 ms (parallel sequential scan) to 1.1 ms (index-only scan). Details and trade-offs in `docs/performance/usage-aggregation.md`.
 
+## 012: Pricing model, graduated tiers (2026-12-22)
+
+- **Graduated, not volume.** Each unit is charged at the price of the tier it falls in. Crossing a boundary changes the price of only the units beyond it. Example: "first 1,000 free, then 10 each": 1,000 units cost 0, 1,001 units cost 10 (not 10,010).
+- **Boundary rule.** A tier `(fromQty = a, toQty = b)` prices units `a+1` through `b`. So `toQty` of one tier equals `fromQty` of the next, and the unit at the boundary belongs to the lower tier. The plan's "1,000 free" and "the 1,001st unit costs 10" fall out of this directly.
+- **Valid schedule per meter:** first tier starts at 0, no gaps, no overlaps, last tier open-ended. Enforced when a plan is created (400 with the reason), so invoicing never meets a bad plan. This tightened week 2's shape-only validation; one existing test used a gap and was corrected.
+- **Money:** whole minor units as `long`, no division so no rounding. Exact arithmetic: an overflow throws and the invoice is refused (409), never silently wrong.
+- **Rejected:** volume pricing (cliff at each boundary, surprising bills) and flat per-meter prices only (cannot express the plan's own example). Volume could be added later as a per-plan option.
+- The engine is plain Java (`PricingEngine`), 18 unit tests including a unit-by-unit reference implementation checked for every quantity 0-1500.
+
+## 013: Invoices and the invoice job (2026-12-22)
+
+- **One invoice per customer per UTC calendar month**, enforced by `UNIQUE (customer_id, period_start)`. Generation is `INSERT ... ON CONFLICT DO NOTHING`; if it inserts nothing, the existing invoice is returned (200; 201 only for the call that created it). Re-runs and concurrent runs (tested with 20 threads) cannot produce a duplicate invoice or duplicate lines.
+- **Only finished months** can be invoiced (400 otherwise), so a total is never computed from half a month.
+- **Plan used:** the customer's subscription overlapping the month, latest start date wins if several. No subscription: 409. A mid-month plan change is not split across plans (parked in IDEAS.md).
+- **Missing price:** usage on a meter the plan has no tiers for refuses the invoice (409) instead of billing it as free.
+- **Invoices are immutable.** Late usage for an already-invoiced month is billed as an `ADJUSTMENT` line on the next invoice generated. The adjustment is the price of the month's true total now, minus everything billed for that month so far, so repeated late events are each billed exactly once and the month's lines always add up to the price of its true total.
+- **Known limits:** a month whose plan is in a different currency than the invoice being generated is skipped for adjustment, as is a month that no longer has a subscription. A late event for a month that was never invoiced needs no adjustment, since generating that month's invoice includes it.
+- **The job** (`POST /invoice-runs`) invoices every customer with a subscription in the month, each in its own transaction. A failing customer is reported as `FAILED` and does not stop or roll back the others. Running it again returns `EXISTING` for finished ones and retries the failed ones.
+
