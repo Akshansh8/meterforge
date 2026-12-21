@@ -8,6 +8,10 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +62,25 @@ abstract class AbstractIntegrationTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
+    }
+
+    String createMeter() {
+        var response = post("/meters", "{\"code\":\"" + unique("meter") + "\",\"unit\":\"count\"}");
+        assertThat(response.statusCode()).isEqualTo(201);
+        return idOf(response.body());
+    }
+
+    String createCustomer() {
+        var response = post("/customers", "{\"name\":\"Test\",\"email\":\"" + unique("c") + "@example.com\"}");
+        assertThat(response.statusCode()).isEqualTo(201);
+        return idOf(response.body());
+    }
+
+    /** First "id" in a JSON response, which is the top-level id for the responses used here. */
+    static String idOf(String json) {
+        Matcher m = Pattern.compile("\"id\":\"([0-9a-f-]{36})\"").matcher(json);
+        assertThat(m.find()).as("id in " + json).isTrue();
+        return m.group(1);
     }
 
     /** Tests share one database, so each test uses values no other test touches. */

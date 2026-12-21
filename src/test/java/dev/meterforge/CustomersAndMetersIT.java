@@ -3,8 +3,6 @@ package dev.meterforge;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -67,11 +65,5 @@ class CustomersAndMetersIT extends AbstractIntegrationTest {
     void invalidMeterInputIsRejectedWithBadRequest() {
         assertThat(post("/meters", "{\"code\":\"Bad Code!\",\"unit\":\"count\"}").statusCode()).isEqualTo(400);
         assertThat(post("/meters", "{\"code\":\"no_unit\",\"unit\":\"\"}").statusCode()).isEqualTo(400);
-    }
-
-    private static String idOf(String json) {
-        Matcher m = Pattern.compile("\"id\":\"([0-9a-f-]{36})\"").matcher(json);
-        assertThat(m.find()).as("id in " + json).isTrue();
-        return m.group(1);
     }
 }

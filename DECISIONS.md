@@ -25,3 +25,20 @@ One entry per design choice: what was chosen, what was rejected, why.
 
 - **Chosen:** a meter's `code` and `unit` cannot change after creation.
 - **Why:** changing them would silently reinterpret usage already ingested against that meter.
+
+## 005: Plans and tiers store shape only; pricing semantics are deferred (2026-12-22)
+
+- **Chosen:** `POST /plans` validates that each tier is well formed (`fromQty >= 0`, `toQty` empty or greater than `fromQty`, price >= 0), that its meter exists, and that the same meter and `fromQty` are not declared twice.
+- **Deferred:** whether tiers are graduated or volume-based, whether `toQty` is inclusive, and whether bands may overlap or leave gaps.
+- **Why:** those rules are the pricing engine (week 5), which the owner writes. Storing bands without interpreting them keeps the schema from baking in a pricing decision.
+
+## 006: Money in minor units, quantities as whole numbers (2026-12-22)
+
+- **Chosen:** `unit_price_minor` is a `bigint` of minor currency units (paise, cents); `from_qty` and `to_qty` are `bigint`; currency is a 3-letter uppercase ISO code, checked in both the API and the database.
+- **Rejected:** `double`/`float` (rounding errors), `BigDecimal` columns for prices.
+- **Trade-off:** fractional prices below one minor unit, and fractional quantities (for example 0.5 GB), are not representable. If needed, meter in a smaller unit (MB instead of GB) or revisit before the pricing engine.
+
+## 007: Plan names are unique; subscriptions use calendar dates (2026-12-22)
+
+- **Chosen:** a unique constraint on `plans.name`; subscriptions use `LocalDate` for `start_date` and optional `end_date` (end must not be before start).
+- **Why:** unique names keep lookups unambiguous in a single-operator V1. Time zones and the exact definition of a billing period are decided with the invoice job, not at subscription creation.

@@ -4,7 +4,7 @@ A usage-metering and billing backend. Companies send usage events (API calls, GB
 
 Money has to be correct, so the project is built around the hard problems of billing systems: duplicate events, money precision, late events, tiered pricing, re-runnable invoice jobs and time zones.
 
-> **Status:** V1 (core billing engine), Week 1 of 8. Customers and meters work; plans, subscriptions, usage events and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
+> **Status:** V1 (core billing engine), Week 2 of 8. Customers, meters, plans with tiers and subscriptions work; usage events, aggregation, pricing and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
 
 ## Architecture
 
@@ -52,8 +52,11 @@ Run the tests (Docker must be running; Testcontainers starts its own Postgres):
 | `GET /customers/{id}` | Fetch a customer |
 | `POST /meters` | Create a meter (`code`, `unit`, optional `description`). Code is `lower_snake_case`; code and unit are immutable |
 | `GET /meters` | List meters |
+| `POST /plans` | Create a plan (`name`, 3-letter `currency`, `tiers`: `meterId`, `fromQty`, optional `toQty`, `unitPriceMinor`). Prices are in minor units (paise, cents) |
+| `GET /plans/{id}` | Fetch a plan with its tiers |
+| `POST /subscriptions` | Put a customer on a plan (`customerId`, `planId`, `startDate`, optional `endDate`) |
 
-Errors are JSON: `{"error": "..."}` with 400 for invalid input, 404 for unknown ids and 409 for duplicates.
+Errors are JSON: `{"error": "..."}` with 400 for invalid input or a reference to something that does not exist, 404 for an unknown id in the URL and 409 for duplicates.
 
 Example:
 
