@@ -10,3 +10,8 @@ Add new ideas here instead of building them. Review after each phase.
 - Report a conflict (HTTP 409 or a `CONFLICT` batch status) when an `eventId` is resent with a different payload, instead of silently keeping the first write. Needs a rule for comparing timestamps (Postgres stores microseconds).
 - Pre-aggregated usage rollups (for example per customer, meter and day) if the usage query becomes slow for very large customers. Measure first.
 - Reject or flag events dated far in the future (clock-skew guard).
+- Volume pricing as a per-plan option next to graduated tiers.
+- Split a month across two plans when a customer changes plan mid-month (proration).
+- Currency change between months: adjust in the original currency instead of skipping.
+- Invoice status (draft, issued, paid) and a document/PDF rendering.
+

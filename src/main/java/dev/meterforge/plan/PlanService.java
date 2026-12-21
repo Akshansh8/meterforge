@@ -2,6 +2,7 @@ package dev.meterforge.plan;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -12,6 +13,8 @@ import dev.meterforge.meter.MeterRepository;
 import dev.meterforge.plan.PlanDtos.CreatePlanRequest;
 import dev.meterforge.plan.PlanDtos.PlanResponse;
 import dev.meterforge.plan.PlanDtos.TierRequest;
+import dev.meterforge.pricing.PricingEngine;
+import dev.meterforge.pricing.PricingEngine.Tier;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,8 +48,9 @@ public class PlanService {
     }
 
     /**
-     * Shape checks only: each band is well formed, meters exist, and a band is not declared twice.
-     * How bands combine (and whether they may overlap) is the pricing engine's concern.
+     * Each band is well formed, meters exist, a band is not declared twice, and the bands of each meter form a
+     * complete price schedule (start at 0, no gaps or overlaps, last one open-ended) as defined by
+     * {@link PricingEngine}. Rejecting a bad schedule here means invoicing never meets one.
      */
     private void validateTiers(List<TierRequest> tiers) {
         Set<String> seen = new HashSet<>();
@@ -62,5 +66,14 @@ public class PlanService {
         if (meters.findAllById(meterIds).size() != meterIds.size()) {
             throw new BadRequestException("tiers reference an unknown meter");
         }
+        Map<UUID, List<Tier>> byMeter = tiers.stream().collect(Collectors.groupingBy(TierRequest::meterId,
+                Collectors.mapping(t -> new Tier(t.fromQty(), t.toQty(), t.unitPriceMinor()), Collectors.toList())));
+        byMeter.forEach((meterId, meterTiers) -> {
+            try {
+                PricingEngine.validate(meterTiers);
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("invalid tiers for meter " + meterId + ": " + e.getMessage());
+            }
+        });
     }
 }
