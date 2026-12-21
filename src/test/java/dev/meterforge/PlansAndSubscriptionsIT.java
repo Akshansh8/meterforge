@@ -15,7 +15,7 @@ class PlansAndSubscriptionsIT extends AbstractIntegrationTest {
         String meterId = createMeter();
         // sent out of order on purpose: the response lists tiers by meter, then fromQty
         String body = plan(unique("pro"), "INR",
-                tier(meterId, 1001, null, 10),
+                tier(meterId, 1000, null, 10),
                 tier(meterId, 0, 1000, 0));
 
         var created = post("/plans", body);
@@ -25,7 +25,7 @@ class PlansAndSubscriptionsIT extends AbstractIntegrationTest {
         assertThat(fetched.statusCode()).isEqualTo(200);
         assertThat(fetched.body()).contains("\"currency\":\"INR\"");
         int free = fetched.body().indexOf("\"fromQty\":0");
-        int paid = fetched.body().indexOf("\"fromQty\":1001");
+        int paid = fetched.body().indexOf("\"fromQty\":1000");
         assertThat(free).isPositive();
         assertThat(paid).isGreaterThan(free);
         assertThat(fetched.body()).contains("\"unitPriceMinor\":10").contains("\"toQty\":1000");
@@ -53,6 +53,34 @@ class PlansAndSubscriptionsIT extends AbstractIntegrationTest {
                 .as("negative fromQty").isEqualTo(400);
         assertThat(post("/plans", plan(unique("p"), "INR", tier(meterId, 0, null, 5), tier(meterId, 0, 10, 7)))
                 .statusCode()).as("same meter and fromQty twice").isEqualTo(400);
+    }
+
+    @Test
+    void tierSchedulesWithGapsOverlapsOrNoOpenEndAreRejected() {
+        String meterId = createMeter();
+
+        var gap = post("/plans", plan(unique("p"), "INR", tier(meterId, 0, 100, 1), tier(meterId, 101, null, 2)));
+        var overlap = post("/plans", plan(unique("p"), "INR", tier(meterId, 0, 100, 1), tier(meterId, 50, null, 2)));
+        var noStartAtZero = post("/plans", plan(unique("p"), "INR", tier(meterId, 10, null, 2)));
+        var noOpenEnd = post("/plans", plan(unique("p"), "INR", tier(meterId, 0, 100, 1)));
+
+        assertThat(gap.statusCode()).isEqualTo(400);
+        assertThat(gap.body()).contains("gap");
+        assertThat(overlap.statusCode()).isEqualTo(400);
+        assertThat(overlap.body()).contains("overlap");
+        assertThat(noStartAtZero.statusCode()).isEqualTo(400);
+        assertThat(noOpenEnd.statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void eachMeterInAPlanIsCheckedOnItsOwn() {
+        String first = createMeter();
+        String second = createMeter();
+
+        var response = post("/plans", plan(unique("two"), "INR",
+                tier(first, 0, null, 1), tier(second, 0, 100, 2), tier(second, 100, null, 1)));
+
+        assertThat(response.statusCode()).isEqualTo(201);
     }
 
     @Test
