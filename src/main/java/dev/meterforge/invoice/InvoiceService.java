@@ -80,16 +80,24 @@ public class InvoiceService {
         }
     }
 
-    @Transactional
-    public Generated generate(UUID customerId, YearMonth period) {
-        LocalDate periodStart = period.atDay(1);
-        LocalDate periodEnd = period.plusMonths(1).atDay(1);
-        if (utc(periodEnd).isAfter(Instant.now())) {
+    /** Only finished UTC months can be invoiced, so a total is never computed from half a month. */
+    public static void requireEnded(YearMonth period) {
+        if (utc(period.plusMonths(1).atDay(1)).isAfter(Instant.now())) {
             throw new BadRequestException("period " + period + " has not ended yet");
         }
+    }
+
+    @Transactional
+    public Generated generate(UUID customerId, YearMonth period) {
+        requireEnded(period);
+        LocalDate periodStart = period.atDay(1);
+        LocalDate periodEnd = period.plusMonths(1).atDay(1);
         if (!customers.existsById(customerId)) {
             throw new NotFoundException("customer not found");
         }
+        // Held until commit: everything below (existing invoice, already-billed amounts) is read after any
+        // concurrent generation for this customer has committed, so late usage is adjusted exactly once.
+        invoices.lockCustomerForInvoicing(customerId);
         var existing = invoices.findByCustomerIdAndPeriodStart(customerId, periodStart);
         if (existing.isPresent()) {
             return new Generated(toResponse(existing.get()), false);

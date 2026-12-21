@@ -21,6 +21,17 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findByCustomerIdAndPeriodStartLessThanOrderByPeriodStart(UUID customerId, LocalDate before);
 
     /**
+     * Serialises invoice generation per customer until the current transaction ends. Needed because generating
+     * one month also bills late usage of earlier months (ADJUSTMENT lines): without it, two different months
+     * generated at the same time both see the same unbilled late usage and both bill it. Different customers
+     * never wait for each other (a hash collision only costs some waiting, never correctness).
+     */
+    @Query(nativeQuery = true, value = """
+            select count(*) from (select pg_advisory_xact_lock(hashtextextended(cast(:customerId as text), 0))) l
+            """)
+    long lockCustomerForInvoicing(@Param("customerId") UUID customerId);
+
+    /**
      * Atomic "create if absent". If another run already created (or is creating) this customer's invoice for
      * the period, nothing is inserted and 0 is returned; the caller then reads the existing invoice.
      */

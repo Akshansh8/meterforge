@@ -30,6 +30,7 @@ public class InvoiceRunService {
     }
 
     public RunResponse run(YearMonth period) {
+        InvoiceService.requireEnded(period); // 400 even when no customer has a subscription in the month
         List<UUID> customerIds = subscriptions.findCustomerIdsWithSubscription(period.atDay(1), period.atEndOfMonth())
                 .stream().sorted().toList();
         List<RunItem> items = customerIds.stream().map(id -> runOne(id, period)).toList();
