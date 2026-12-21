@@ -2,6 +2,7 @@ package dev.meterforge.plan;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -65,7 +66,8 @@ public class Plan {
         return createdAt;
     }
 
+    /** Read-only view: tiers are added through {@link #addTier} so the plan stays consistent. */
     public List<PlanTier> getTiers() {
-        return tiers;
+        return Collections.unmodifiableList(tiers);
     }
 }
