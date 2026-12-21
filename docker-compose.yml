@@ -1,3 +1,5 @@
+# docker compose up -d --build            -> database + application
+# docker compose --profile seed run --rm seed   -> load demo data (once the app is healthy)
 services:
   postgres:
     image: postgres:16-alpine
@@ -14,6 +16,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/meterforge
+      DB_USERNAME: meterforge
+      DB_PASSWORD: meterforge
+    ports:
+      - "${APP_PORT:-8080}:8080" # set APP_PORT if 8080 is taken on your machine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health | grep -q ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  seed:
+    profiles: ["seed"] # only runs when asked for
+    image: curlimages/curl:8.11.1
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      API: http://app:8080
+      PUBLIC_URL: http://localhost:${APP_PORT:-8080}
+    volumes:
+      - ./scripts/seed.sh:/seed.sh:ro
+    entrypoint: ["sh", "/seed.sh"]
 
 volumes:
   pgdata:

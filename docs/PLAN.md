@@ -4,7 +4,7 @@
 
 **Source of truth:** `MeterForge Plan.md` (the original, Dec 2026 – Dec 2027). This file changes **only the calendar**. Every feature, test, deliverable and "done when" item from the original is kept. Tech stack, core domain, data model, V1 API and the six hard problems are exactly as in the original.
 
-**Status:** Weeks 1 and 2 done (Dec 21-22): Spring Boot 4.2.1, Java 21, `/health`, Compose Postgres, Flyway V1-V2, customers, meters, plans with tiers and subscriptions, 19 passing integration tests. Weeks 3 and 4 merged. Week 5 merged. Weeks 6-7 work (REST Assured API suite, GitHub Actions CI; FastAPI dropped) done on `feature/week6-api-tests-and-ci`, 95 passing tests; awaiting merge. Open: the `fix/invoice-adjustment-race` PR. Next: week 8, Dockerfile, full compose, seed script, README polish, demo video.
+**Status:** V1 feature-complete through week 8 (Dockerfile, full compose, seed script, README with five design decisions) on `feature/week8-docker-seed-readme`, awaiting merge. Still manual: the 3-minute demo video and pinning the repo on GitHub. Next: V2, AWS deployment.
 
 ---
 
