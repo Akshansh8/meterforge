@@ -1,10 +1,12 @@
 # MeterForge
 
+[![CI](https://github.com/Akshansh8/meterforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Akshansh8/meterforge/actions/workflows/ci.yml)
+
 A usage-metering and billing backend. Companies send usage events (API calls, GB, minutes, AI tokens); MeterForge counts them, applies pricing plans and produces correct monthly invoices.
 
 Money has to be correct, so the project is built around the hard problems of billing systems: duplicate events, money precision, late events, tiered pricing, re-runnable invoice jobs and time zones.
 
-> **Status:** V1 (core billing engine), Week 5 of 8. Customers, meters, plans with tiers and subscriptions work; idempotent usage-event ingestion and per-meter usage aggregation work; graduated-tier pricing and monthly invoices (with a re-runnable invoice job and late-usage adjustments) work; the REST Assured suite, CI and Docker packaging are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
+> **Status:** V1 (core billing engine), Week 6 of 8. Customers, meters, plans with tiers and subscriptions work; idempotent usage-event ingestion and per-meter usage aggregation work; graduated-tier pricing and monthly invoices (with a re-runnable invoice job and late-usage adjustments) work; a REST Assured API suite runs in GitHub Actions CI on every push; Docker packaging, seed data and the demo are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
 
 ## Architecture
 
