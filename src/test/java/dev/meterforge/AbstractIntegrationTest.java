@@ -24,7 +24,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Requests use the JDK HttpClient for now; REST Assured arrives with the API test suite (plan, weeks 6-7).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-abstract class AbstractIntegrationTest {
+public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
@@ -43,6 +43,10 @@ abstract class AbstractIntegrationTest {
 
     @Value("${local.server.port}")
     private int port;
+
+    protected int port() {
+        return port;
+    }
 
     HttpResponse<String> get(String path) {
         return send(HttpRequest.newBuilder().GET(), path);
