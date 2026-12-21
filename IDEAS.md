@@ -8,3 +8,5 @@ Add new ideas here instead of building them. Review after each phase.
 - Reject overlapping subscriptions for the same customer (needs a rule for which plan applies to a period).
 - Plan versioning, so changing prices does not rewrite history for past invoices.
 - Report a conflict (HTTP 409 or a `CONFLICT` batch status) when an `eventId` is resent with a different payload, instead of silently keeping the first write. Needs a rule for comparing timestamps (Postgres stores microseconds).
+- Pre-aggregated usage rollups (for example per customer, meter and day) if the usage query becomes slow for very large customers. Measure first.
+- Reject or flag events dated far in the future (clock-skew guard).

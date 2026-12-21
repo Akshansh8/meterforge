@@ -4,7 +4,7 @@
 
 **Source of truth:** `MeterForge Plan.md` (the original, Dec 2026 – Dec 2027). This file changes **only the calendar**. Every feature, test, deliverable and "done when" item from the original is kept. Tech stack, core domain, data model, V1 API and the six hard problems are exactly as in the original.
 
-**Status:** Weeks 1 and 2 done (Dec 21-22): Spring Boot 4.2.1, Java 21, `/health`, Compose Postgres, Flyway V1-V2, customers, meters, plans with tiers and subscriptions, 19 passing integration tests. Week 3 done on `feature/week3-usage-events` (idempotent events, `INSERT ... ON CONFLICT`, 28 passing tests); awaiting merge. Next: week 4, aggregation.
+**Status:** Weeks 1 and 2 done (Dec 21-22): Spring Boot 4.2.1, Java 21, `/health`, Compose Postgres, Flyway V1-V2, customers, meters, plans with tiers and subscriptions, 19 passing integration tests. Week 3 merged. Week 4 done on `feature/week4-usage-aggregation` (usage aggregation endpoint, aggregation index with measured EXPLAIN results, late-event and UTC rules; 37 passing tests); awaiting merge. Next: week 5, pricing engine and invoices.
 
 ---
 
