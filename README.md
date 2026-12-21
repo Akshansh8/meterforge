@@ -1,0 +1,79 @@
+# MeterForge
+
+A usage-metering and billing backend. Companies send usage events (API calls, GB, minutes, AI tokens); MeterForge counts them, applies pricing plans and produces correct monthly invoices.
+
+Money has to be correct, so the project is built around the hard problems of billing systems: duplicate events, money precision, late events, tiered pricing, re-runnable invoice jobs and time zones.
+
+> **Status:** V1 (core billing engine), Week 1 of 8. Customers and meters work; plans, subscriptions, usage events and invoices are next. See [docs/PLAN.md](docs/PLAN.md) for the schedule.
+
+## Architecture
+
+Current state (V1 skeleton):
+
+```mermaid
+flowchart LR
+    Client["API client"] -->|REST/JSON| API["MeterForge API<br/>Spring Boot 4, Java 21"]
+    API --> PG[("PostgreSQL 16<br/>Flyway migrations")]
+```
+
+Target for V1: customers, meters, plans with tiers, subscriptions, idempotent usage events (`UNIQUE(event_id)`), aggregation, a pure-Java pricing engine and a re-runnable invoice job (`UNIQUE(customer_id, period_start)`). V2 moves ingestion behind SQS and deploys to AWS; V3 adds an AI Ops Agent.
+
+## Tech stack
+
+Java 21, Spring Boot 4.2 (Web MVC, Data JPA, Validation), PostgreSQL, Flyway, JUnit 5, Testcontainers, Maven, Docker Compose. Later: REST Assured, GitHub Actions, AWS (ECS or EC2, RDS, SQS), Terraform or CDK, OpenTelemetry.
+
+## Run locally
+
+Prerequisites: JDK 21, Docker.
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+curl localhost:8080/health
+```
+
+- Postgres is exposed on host port **5433** (to avoid clashing with a local Postgres on 5432).
+- If port 8080 is busy, set `PORT`, for example `PORT=8081 ./mvnw spring-boot:run`.
+- Maven uses `JAVA_HOME`, so make sure it points at a JDK 21 (`./mvnw -v` shows the Java version).
+- To reset the local database: `docker compose down -v`.
+
+Run the tests (Docker must be running; Testcontainers starts its own Postgres):
+
+```bash
+./mvnw verify
+```
+
+## API (current)
+
+| Endpoint | Description |
+|---|---|
+| `GET /health` | Liveness: `{"status":"ok"}` |
+| `POST /customers` | Create a customer (`name`, `email`; email is unique) |
+| `GET /customers/{id}` | Fetch a customer |
+| `POST /meters` | Create a meter (`code`, `unit`, optional `description`). Code is `lower_snake_case`; code and unit are immutable |
+| `GET /meters` | List meters |
+
+Errors are JSON: `{"error": "..."}` with 400 for invalid input, 404 for unknown ids and 409 for duplicates.
+
+Example:
+
+```bash
+curl -X POST localhost:8080/meters -H 'Content-Type: application/json' \
+  -d '{"code":"api_calls","unit":"count","description":"API calls"}'
+```
+
+## Project layout
+
+```
+src/main/java/dev/meterforge/   application code, one package per domain area
+src/main/resources/db/migration Flyway migrations
+src/test/java/dev/meterforge/   integration tests (real app + Testcontainers Postgres)
+docker-compose.yml              local Postgres
+docs/PLAN.md                    build plan and schedule
+DECISIONS.md                    design decisions and trade-offs
+IDEAS.md                        parked ideas, out of current scope
+```
+
+## Design decisions
+
+See [DECISIONS.md](DECISIONS.md). Five key decisions (idempotency, money in minor units, late-event rule, safe invoice re-runs, UTC billing periods) will be written up here when V1 is complete.
